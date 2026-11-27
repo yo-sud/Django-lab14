@@ -126,3 +126,9 @@ Formulario de alta con la lista desplegable de categorías del API:
 - El filtro se resuelve en el servidor (`?category=<id>`) y se vuelve a pedir al cambiar el selector; las opciones del selector nunca están escritas a mano.
 - Tras borrar un producto se actualiza el estado local de React, sin `window.location.reload()`.
 - El repositorio base no importaba los modelos en `quiz/serializers.py` y no tenía migraciones; ambos se corrigieron para que el proyecto arranque.
+
+## Extra Lab 14
+
+El desarrollo alternativo **Extra Lab 14: tienda revisada por pruebas** está en [`extra-lab14/`](extra-lab14/). Allí se encuentran los cinco módulos resueltos en [`extra-lab14/src/shop/`](extra-lab14/src/shop/), las pruebas y la compuerta, los pedidos de replay y la versión de IA con fallos para analizar.
+
+El entregable con las respuestas de la guía está en [`extra-lab14/Entregable-extra-Lab14.docx`](extra-lab14/Entregable-extra-Lab14.docx). Para comprobar la implementación, entra en `extra-lab14/`, instala dependencias con `npm ci` y ejecuta `npm test`, `npm run build` y `npm run compuerta -- --json`.
