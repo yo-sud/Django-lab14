@@ -32,11 +32,12 @@ lab-s08-ajax/
 │       └── formulario-producto.png
 ├── django-quiz/                 # Backend Django
 │   ├── config/                  # settings, urls (router de la API)
-│   ├── catalog/                 # app del catálogo
-│   │   ├── models.py            # Category, Product
+│   ├── catalog/                 # app del catálogo + autenticación
+│   │   ├── models.py            # Category, Product, Order, OrderItem
 │   │   ├── admin.py             # listados, filtros y búsqueda
-│   │   ├── serializers.py       # categoría anidada + category_id escribible
-│   │   ├── views.py             # CategoryViewSet, ProductViewSet
+│   │   ├── serializers.py       # OrderItemSerializer, OrderSerializer
+│   │   ├── views.py             # OrderViewSet con stock deduction
+│   │   ├── login.py             # user_login (TokenAuthentication)
 │   │   ├── migrations/
 │   │   └── management/commands/seed_catalog.py
 │   ├── quiz/                    # API de exámenes del laboratorio anterior
@@ -45,11 +46,12 @@ lab-s08-ajax/
 └── react-frontend/              # Frontend React + Vite
     ├── .env.example             # VITE_API_URL
     └── src/
-        ├── services/            # apiClient.js, productService.js, categoryService.js
+        ├── services/            # apiClient.js, productService, orderService.js
         ├── client/              # código heredado de exámenes
-        ├── components/          # ProductCard.jsx
-        ├── pages/               # CatalogPage.jsx, ProductFormPage.jsx, exámenes
-        └── App.jsx
+        ├── components/          # Header.jsx (con badge de carrito), ProductCard.jsx
+        ├── pages/               # CartPage.jsx, OrdersPage.jsx, LoginPage, exámenes
+        ├── context/             # AuthContext.jsx, CartContext.jsx
+        └── App.jsx              # Guard, Suspense, RouterProvider
 ```
 
 ## Cómo levantarlo
@@ -98,6 +100,9 @@ Sólo se permiten `http://localhost:5173` y `http://127.0.0.1:5173`. No se usa e
 | `GET` | `/api/categories/{id}/` | Obtiene una categoría |
 | `PUT` | `/api/categories/{id}/` | Modifica una categoría |
 | `DELETE` | `/api/categories/{id}/` | Elimina una categoría |
+| `POST` | `/api/login/` | Autenticación; devuelve `{ user, token }` |
+| `GET` | `/api/orders/` | Lista los pedidos del usuario autenticado |
+| `POST` | `/api/orders/` | Crea un pedido; envía `{ items_data: [{ product_id, quantity }] }`; descuenta stock |
 
 Los recursos de exámenes (`/api/exams/`, `/api/questions/`, `/api/options/`) siguen disponibles. El esquema OpenAPI está en `/api/schema/` y la documentación interactiva en `/api/docs/`.
 
@@ -119,6 +124,20 @@ Formulario de alta con la lista desplegable de categorías del API:
 
 ![Formulario de producto](docs/capturas/formulario-producto.png)
 
+## Carrito de compras
+
+El carrito es el **núcleo del flujo de compra** y su diseño cumple tres propiedades:
+
+1. **Estado persistente en `localStorage`** — El `CartProvider` (en `react-frontend/src/context/CartContext.jsx`) lee y escribe en `localStorage` en cada actualización. Si el usuario recarga la página, los ítems y cantidades sobreviven.
+2. **Contexto compartido** — Cualquier componente (tarjetas del catálogo, página de detalle, carrito) puede añadir, quitar o consultar el carrito importando `useContext(CartContext)`. No hay props drilling.
+3. **Sincronización con el backend** — Al presionar "Confirmar pedido" en `/cart`, el componente mapea los ítems a `{ product_id, quantity }`, los envía vía `POST /api/orders/`, vacía el carrito en `localStorage` y redirige a `/orders`.
+
+**Dónde vive el carrito:**
+- **Estado reactivo:** `CartContext.jsx` → `items[]`, `itemCount`, `subtotal`
+- **Persistencia:** `localStorage` (clave `shop-cart`)
+- **Confirmación:** `CartPage.jsx` → `apiClient.post('/orders/', { items_data })`
+- **Backend:** `OrderSerializer.create()` calcula el total, crea `OrderItem` por línea, descuenta stock (`product.stock -= quantity`) y guarda.
+
 ## Observaciones
 
 - `ProductSerializer` expone `category` anidado en lectura y `category_id` en escritura: una sola petición devuelve todo lo que pinta la tarjeta.
@@ -126,3 +145,8 @@ Formulario de alta con la lista desplegable de categorías del API:
 - El filtro se resuelve en el servidor (`?category=<id>`) y se vuelve a pedir al cambiar el selector; las opciones del selector nunca están escritas a mano.
 - Tras borrar un producto se actualiza el estado local de React, sin `window.location.reload()`.
 - El repositorio base no importaba los modelos en `quiz/serializers.py` y no tenía migraciones; ambos se corrigieron para que el proyecto arranque.
+- La autenticación se basa en **TokenAuthentication** de DRF: `POST /api/login/` devuelve `{ user, token }`. El token se adjunta automáticamente a todas las peticiones vía el interceptor de `apiClient.js`.
+- Los pedidos (`OrderViewSet`) requieren `IsAuthenticated`: `list()` devuelve solo los pedidos del usuario logueado; `create()` valida stock y lo descuenta atomáticamente. Si no hay stock suficiente, se revierte el pedido completo.
+- Las rutas `/cart` y `/orders` están protegidas por un `AuthGuard` en el frontend; redirige a `/login` si no hay sesión activa.
+- El Header muestra un badge rojo con la cantidad de ítems en el carrito, leído directamente de `CartContext.itemCount`.
+- El estado de los pedidos es siempre `'pending'` (sin flujo de pago en este laboratorio).

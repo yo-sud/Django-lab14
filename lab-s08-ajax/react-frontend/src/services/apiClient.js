@@ -13,6 +13,15 @@ const apiClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+// Adjuntar token al authorization header si existe
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token')
+  if (token) {
+    config.headers.Authorization = `Token ${token}`
+  }
+  return config
+})
+
 /** DRF pagina las listas; devolvemos siempre un array a los servicios. */
 export function unwrapCollection(data) {
   return Array.isArray(data) ? data : (data?.results ?? [])

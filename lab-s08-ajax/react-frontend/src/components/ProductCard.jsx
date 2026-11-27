@@ -1,13 +1,15 @@
+import { useContext } from 'react'
 import { Link } from 'react-router-dom'
-
-/* ──────────────────────────────────────────────
-   Tarjeta de producto: imagen, precio y categoría
-   anidada que viene en la misma respuesta del API.
-   ────────────────────────────────────────────── */
+import { CartContext } from '../context/CartContext'
 
 export default function ProductCard({ product, onDelete, isDeleting }) {
+  const { addItem } = useContext(CartContext)
   const image = product.image_url || product.image
   const price = Number(product.price || 0).toFixed(2)
+
+  function handleAddToCart() {
+    addItem(product)
+  }
 
   return (
     <article className="product-card">
@@ -32,16 +34,25 @@ export default function ProductCard({ product, onDelete, isDeleting }) {
         </div>
 
         <div className="product-actions">
-          <Link className="btn-primary" to={`/products/${product.id}/edit`}>
-            Editar
+          <Link className="btn-primary" to={`/products/${product.id}`}>
+            Ver detalle
           </Link>
           <button
-            className="btn-danger"
-            onClick={() => onDelete(product.id)}
-            disabled={isDeleting}
+            className="btn btn-warning"
+            onClick={handleAddToCart}
+            disabled={product.stock < 1}
           >
-            {isDeleting ? 'Borrando…' : 'Eliminar'}
+            {product.stock < 1 ? 'Agotado' : 'Agregar al carrito'}
           </button>
+          {onDelete && (
+            <button
+              className="btn-danger"
+              onClick={() => onDelete(product.id)}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'Borrando…' : 'Eliminar'}
+            </button>
+          )}
         </div>
       </div>
     </article>
