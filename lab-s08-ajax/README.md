@@ -134,7 +134,7 @@ El carrito es el **núcleo del flujo de compra** y su diseño cumple tres propie
 
 **Dónde vive el carrito:**
 - **Estado reactivo:** `CartContext.jsx` → `items[]`, `itemCount`, `subtotal`
-- **Persistencia:** `localStorage` (clave `shop-cart`)
+- **Persistencia:** `localStorage` (clave `cart`)
 - **Confirmación:** `CartPage.jsx` → `apiClient.post('/orders/', { items_data })`
 - **Backend:** `OrderSerializer.create()` calcula el total, crea `OrderItem` por línea, descuenta stock (`product.stock -= quantity`) y guarda.
 
